@@ -1,0 +1,45 @@
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: flight-data-redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    networks:
+      - flight-data-network
+
+  app:
+    build: .
+    container_name: flight-data-app
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB=0
+      - CACHE_TTL_MINUTES=30
+    volumes:
+      - ./data:/app/data:ro
+      - ./:/app
+    working_dir: /app
+    networks:
+      - flight-data-network
+    # Keep container running for development - override with actual command when needed
+    command: tail -f /dev/null
+
+volumes:
+  redis_data:
+    driver: local
+
+networks:
+  flight-data-network:
+    driver: bridge
