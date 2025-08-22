@@ -61,7 +61,7 @@ class DataProcessor:
         """Load data from CSV file."""
         if not self.cache.get_data_from_cache("compute_average_delay:()"):
             print(f"Loading data from {self.csv_file}...")
-            return pd.read_csv(self.csv_file)
+            return pd.read_csv(self.csv_file, low_memory=False)
         else:
             print("Cache is not empty, skipping CSV load.")
 
@@ -73,9 +73,10 @@ def main():
 
     parser = argparse.ArgumentParser(description="Flight Data Processor")
     parser.add_argument("--airline", type=str, required=True, help="Airline code")
+    parser.add_argument("--csv", type=str, help="Path to CSV file")
     args = parser.parse_args()
 
-    processor = DataProcessor("data/flights.csv")
+    processor = DataProcessor(args.csv)
     processor.get_average_delay(args.airline)
     end = datetime.now()
     print(f"⏱️ Time taken: {timedelta(seconds=(end - start).total_seconds())}")
